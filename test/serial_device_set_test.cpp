@@ -34,7 +34,7 @@ namespace
   void openDevice(SerialDevice& device, const PtyPair& pair)
   {
     applyAllSettings(device);
-    EXPECT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+    EXPECT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   }
 
 } // namespace
@@ -43,13 +43,13 @@ TEST(SetConfigurationTest, AllSettersReturnTrueWhileClosed)
 {
   SerialDevice device;
 
-  EXPECT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_115200));
-  EXPECT_TRUE(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::EIGHT));
-  EXPECT_TRUE(device.setParity(SerialDevice::Parity::NONE));
-  EXPECT_TRUE(device.setStopBits(SerialDevice::StopBits::ONE));
-  EXPECT_TRUE(device.setHardwareFlowControl(false));
-  EXPECT_TRUE(device.setSoftwareFlowControl(false));
-  EXPECT_TRUE(device.setReadConfig(0, 10));
+  EXPECT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_115200), true);
+  EXPECT_EQ(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::EIGHT), true);
+  EXPECT_EQ(device.setParity(SerialDevice::Parity::NONE), true);
+  EXPECT_EQ(device.setStopBits(SerialDevice::StopBits::ONE), true);
+  EXPECT_EQ(device.setHardwareFlowControl(false), true);
+  EXPECT_EQ(device.setSoftwareFlowControl(false), true);
+  EXPECT_EQ(device.setReadConfig(0, 10), true);
 
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
@@ -60,15 +60,15 @@ TEST(SetConfigurationTest, SettersReturnTrueWhileClosedAfterDisconnect)
   SerialDevice device;
   openDevice(device, pair);
   ASSERT_EQ(device.status(), SerialDevice::State::OPEN);
-  ASSERT_TRUE(device.disconnect());
+  ASSERT_EQ(device.disconnect(), true);
 
-  EXPECT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_9600));
-  EXPECT_TRUE(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::SEVEN));
-  EXPECT_TRUE(device.setParity(SerialDevice::Parity::EVEN));
-  EXPECT_TRUE(device.setStopBits(SerialDevice::StopBits::TWO));
-  EXPECT_TRUE(device.setHardwareFlowControl(true));
-  EXPECT_TRUE(device.setSoftwareFlowControl(true));
-  EXPECT_TRUE(device.setReadConfig(1, 5));
+  EXPECT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_9600), true);
+  EXPECT_EQ(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::SEVEN), true);
+  EXPECT_EQ(device.setParity(SerialDevice::Parity::EVEN), true);
+  EXPECT_EQ(device.setStopBits(SerialDevice::StopBits::TWO), true);
+  EXPECT_EQ(device.setHardwareFlowControl(true), true);
+  EXPECT_EQ(device.setSoftwareFlowControl(true), true);
+  EXPECT_EQ(device.setReadConfig(1, 5), true);
 
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
@@ -80,13 +80,13 @@ TEST(SetConfigurationTest, SettersReturnTrueOnOpenTerminal)
   openDevice(device, pair);
   ASSERT_EQ(device.status(), SerialDevice::State::OPEN);
 
-  EXPECT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_9600));
-  EXPECT_TRUE(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::SEVEN));
-  EXPECT_TRUE(device.setParity(SerialDevice::Parity::EVEN));
-  EXPECT_TRUE(device.setStopBits(SerialDevice::StopBits::TWO));
-  EXPECT_TRUE(device.setHardwareFlowControl(true));
-  EXPECT_TRUE(device.setSoftwareFlowControl(true));
-  EXPECT_TRUE(device.setReadConfig(0, 5));
+  EXPECT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_9600), true);
+  EXPECT_EQ(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::SEVEN), true);
+  EXPECT_EQ(device.setParity(SerialDevice::Parity::EVEN), true);
+  EXPECT_EQ(device.setStopBits(SerialDevice::StopBits::TWO), true);
+  EXPECT_EQ(device.setHardwareFlowControl(true), true);
+  EXPECT_EQ(device.setSoftwareFlowControl(true), true);
+  EXPECT_EQ(device.setReadConfig(0, 5), true);
 
   // Applying settings must not change the connection state.
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
@@ -100,7 +100,7 @@ TEST(SetConfigurationTest, SetterReturnsFalseWhenOpenSettingCannotBeApplied)
   ASSERT_EQ(device.status(), SerialDevice::State::OPEN);
 
   // B_UNSET is not a valid baud rate, so the setting cannot be applied.
-  EXPECT_FALSE(device.setBaudRate(SerialDevice::BaudRate::B_UNSET));
+  EXPECT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_UNSET), false);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
 }
 
@@ -110,11 +110,11 @@ TEST(SetConfigurationTest, BaudRateAndStopBitsStoredWhileClosedAreAppliedAtConne
   SerialDevice device;
 
   // Store a distinctive configuration while the device is still CLOSED.
-  EXPECT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_9600));
-  EXPECT_TRUE(device.setStopBits(SerialDevice::StopBits::TWO));
+  EXPECT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_9600), true);
+  EXPECT_EQ(device.setStopBits(SerialDevice::StopBits::TWO), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   // Inspect the termios state of the slave side to confirm the stored settings
   // were applied by connect().
@@ -132,13 +132,13 @@ TEST(SetConfigurationTest, FlowControlAndReadConfigStoredWhileClosedAreAppliedAt
   PtyPair pair;
   SerialDevice device;
 
-  EXPECT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_115200));
-  EXPECT_TRUE(device.setHardwareFlowControl(true));
-  EXPECT_TRUE(device.setSoftwareFlowControl(true));
-  EXPECT_TRUE(device.setReadConfig(4, 7));
+  EXPECT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_115200), true);
+  EXPECT_EQ(device.setHardwareFlowControl(true), true);
+  EXPECT_EQ(device.setSoftwareFlowControl(true), true);
+  EXPECT_EQ(device.setReadConfig(4, 7), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   int slave_fd = open(pair.slavePath().c_str(), O_RDWR | O_NOCTTY);
   ASSERT_GE(slave_fd, 0);
@@ -163,10 +163,10 @@ TEST(SetConfigurationTest, NumOfBitsPerByteStoredWhileClosedIsAppliedAtConnect)
 
   PtyPair pair;
   SerialDevice device;
-  ASSERT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_115200));
-  ASSERT_TRUE(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::SEVEN));
+  ASSERT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_115200), true);
+  ASSERT_EQ(device.setNumOfBitsPerByte(SerialDevice::NumOfBitsPerByte::SEVEN), true);
   ASSERT_EQ(device.status(), SerialDevice::State::CLOSED);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   int slave_fd = open(pair.slavePath().c_str(), O_RDWR | O_NOCTTY);
   ASSERT_GE(slave_fd, 0);
@@ -187,9 +187,9 @@ TEST(SetConfigurationTest, ParityStoredWhileClosedIsAppliedAtConnect)
   {
     PtyPair pair;
     SerialDevice device;
-    ASSERT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_115200));
-    ASSERT_TRUE(device.setParity(SerialDevice::Parity::EVEN));
-    ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+    ASSERT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_115200), true);
+    ASSERT_EQ(device.setParity(SerialDevice::Parity::EVEN), true);
+    ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
     int slave_fd = open(pair.slavePath().c_str(), O_RDWR | O_NOCTTY);
     ASSERT_GE(slave_fd, 0);
@@ -203,9 +203,9 @@ TEST(SetConfigurationTest, ParityStoredWhileClosedIsAppliedAtConnect)
   {
     PtyPair pair;
     SerialDevice device;
-    ASSERT_TRUE(device.setBaudRate(SerialDevice::BaudRate::B_115200));
-    ASSERT_TRUE(device.setParity(SerialDevice::Parity::ODD));
-    ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+    ASSERT_EQ(device.setBaudRate(SerialDevice::BaudRate::B_115200), true);
+    ASSERT_EQ(device.setParity(SerialDevice::Parity::ODD), true);
+    ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
     int slave_fd = open(pair.slavePath().c_str(), O_RDWR | O_NOCTTY);
     ASSERT_GE(slave_fd, 0);

@@ -37,7 +37,7 @@ TEST(StateMachineTest, SuccessfulConnectMovesToOpen)
   SerialDevice device;
   configureValid(device);
 
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
 }
 
@@ -46,9 +46,9 @@ TEST(StateMachineTest, DisconnectMovesToClosed)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
-  ASSERT_TRUE(device.disconnect());
+  ASSERT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -57,7 +57,7 @@ TEST(StateMachineTest, FailedConnectLeavesClosed)
   SerialDevice device;
   configureValid(device);
 
-  ASSERT_FALSE(device.connect("/dev/null", SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect("/dev/null", SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -66,7 +66,7 @@ TEST(StateMachineTest, RemoteHangupDetectedByReadMovesToDisconnected)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   pair.hangup();
   uint8_t buffer = 0;

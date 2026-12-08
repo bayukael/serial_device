@@ -54,7 +54,7 @@ TEST(WriteDataTest, WriteReadOnlyReturnsMinusTwo)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::READ_ONLY));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::READ_ONLY), true);
 
   const uint8_t buffer = 0x41;
   EXPECT_EQ(device.writeData(&buffer, 1), -2);
@@ -74,7 +74,7 @@ TEST(WriteDataTest, WriteAfterDetectedHangupReturnsMinusOne)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   pair.hangup();
   uint8_t buffer = 0;
@@ -91,7 +91,7 @@ TEST(WriteDataTest, WriteZeroLengthReturnsZero)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   const uint8_t buffer = 0x00;
   EXPECT_EQ(device.writeData(&buffer, 0), 0);
@@ -103,7 +103,7 @@ TEST(WriteDataTest, WriteReturnsNumberOfBytesWritten)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
   const uint8_t data[] = { 0xDE, 0xAD, 0xBE, 0xEF };
   EXPECT_EQ(device.writeData(data, sizeof(data)), static_cast<int>(sizeof(data)));

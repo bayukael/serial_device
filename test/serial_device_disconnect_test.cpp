@@ -27,7 +27,7 @@ namespace
   void bringToDisconnected(SerialDevice& device, PtyPair& pair)
   {
     configureValid(device);
-    ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+    ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
     pair.hangup();
     uint8_t buffer = 0;
     ASSERT_EQ(readWithRetry(device, &buffer, 1), -1);
@@ -40,7 +40,7 @@ TEST(DisconnectTest, DisconnectFromClosedReturnsTrueAndStaysClosed)
   SerialDevice device;
 
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -49,9 +49,9 @@ TEST(DisconnectTest, DisconnectFromOpenReturnsTrueAndCloses)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -60,13 +60,13 @@ TEST(DisconnectTest, DisconnectIsIdempotent)
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
 
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -83,6 +83,6 @@ TEST(DisconnectTest, DisconnectFromDisconnectedReturnsTrueAndReturnsToClosed)
   GTEST_SKIP() << "D2: disconnect() from DISCONNECTED returns true but leaves the "
                   "state at DISCONNECTED instead of CLOSED";
 
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }

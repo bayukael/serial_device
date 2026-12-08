@@ -28,7 +28,7 @@ namespace
   void connectDevice(SerialDevice& device, PtyPair& pair)
   {
     configureValid(device);
-    ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+    ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   }
 } // namespace
 
@@ -90,6 +90,6 @@ TEST(HangupTest, DisconnectAfterDetectedHangupReturnsToClosed)
   GTEST_SKIP() << "D2: disconnect() after a detected hangup returns true but leaves "
                   "the state at DISCONNECTED instead of CLOSED";
 
-  EXPECT_TRUE(device.disconnect());
+  EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }

@@ -36,12 +36,7 @@ There are no lint/format targets; building and running `serial_device_test` is t
 
 ## Intended behavior
 
-[`docs/intended_behavior.md`](docs/intended_behavior.md) is the specification of what the
-library is supposed to do: the `set*()` semantics, `connect()`/`disconnect()`, the
-`readData()`/`writeData()` return-code tables, the state machine, and how a remote hangup
-is detected. It describes *intended* behavior, which may differ from the current
-implementation. Known differences are listed in that document; they are not fixed by the
-test suite and are meant to be handled by follow-up tasks.
+[`docs/intended_behavior.md`](docs/intended_behavior.md) is the specification of what the library is supposed to do: the `set*()` semantics, `connect()`/`disconnect()`, the `readData()`/`writeData()` return-code tables, the state machine, and how a remote hangup is detected. It describes *intended* behavior, which may differ from the current implementation. Known differences are listed in that document; they are not fixed by the test suite and are meant to be handled by follow-up tasks.
 
 ## Install
 
@@ -103,26 +98,19 @@ serial.disconnect();
 
 ## Tests
 
-The suite is built as `serial_device_test` and registered with CTest. The tests are
-grouped by behavior in `test/`:
+The suite is built as `serial_device_test` and registered with CTest. The tests are grouped by behavior in `test/`:
 
 | File | Covers |
 | --- | --- |
 | `serial_device_set_test.cpp` | `set*()` return values and that settings stored while CLOSED are applied at `connect()` |
 | `serial_device_connect_test.cpp` | `connect()` success/failure paths, from CLOSED/DISCONNECTED, and while already OPEN |
 | `serial_device_disconnect_test.cpp` | `disconnect()` from CLOSED/OPEN/DISCONNECTED and idempotency |
-| `serial_device_read_test.cpp` | the `readData()` return-code matrix and descriptor safety |
+| `serial_device_read_test.cpp` | the `readData()` return-code matrix |
 | `serial_device_write_test.cpp` | the `writeData()` return-code matrix |
 | `serial_device_state_test.cpp` | the OPEN/DISCONNECTED/CLOSED state machine |
 | `serial_device_hangup_test.cpp` | remote-hangup detection through `readData()`/`writeData()` |
 
-Every test creates its own PTY pair with `posix_openpt()`/`grantpt()`/`unlockpt()` (see
-`test/support/pty_pair.h`) and closes it on teardown; no `socat` and no pre-created
-`/tmp/ptyN` paths are involved. Non-terminal paths use `/dev/null` and a regular file, so
-the failure paths are reached with real devices instead of mocks.
+Every test creates its own PTY pair with `posix_openpt()`/`grantpt()`/`unlockpt()` (see `test/support/pty_pair.h`) and closes it on teardown; no `socat` and no pre-created `/tmp/ptyN` paths are involved. Non-terminal paths use `/dev/null` and a regular file, so the failure paths are reached with real devices instead of mocks.
 
-The tests are a direct translation of [`docs/intended_behavior.md`](docs/intended_behavior.md).
-Where the current implementation does not yet satisfy the intended behavior, the test is
-skipped with `GTEST_SKIP()` and names the discrepancy (`D1`…`D8`). That keeps the suite
-result unambiguous: a run passes, and every skipped test is listed with its reason.
+The tests are a direct translation of [`docs/intended_behavior.md`](docs/intended_behavior.md). Where the current implementation does not yet satisfy the intended behavior, the test is skipped with `GTEST_SKIP()` and names the discrepancy (`D1`–`D4`, `D6`, `D7`). D5 and D8 are verified by code inspection only, because observing them reliably from outside the library would require assumptions that do not hold (such as descriptor reuse); they are labelled as inspection-only in the document. This keeps the suite result unambiguous: a run passes, and every skipped test is listed with its reason.
 

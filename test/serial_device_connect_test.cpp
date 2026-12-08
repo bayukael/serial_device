@@ -50,7 +50,7 @@ TEST(ConnectTest, ConnectToTerminalWithValidSettingsReturnsTrue)
   SerialDevice device;
   configureValid(device);
 
-  EXPECT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
   EXPECT_EQ(device.getDevicePath(), pair.slavePath());
 
@@ -62,7 +62,7 @@ TEST(ConnectTest, ConnectToNonTerminalPathReturnsFalseAndStaysClosed)
   SerialDevice device;
   configureValid(device);
 
-  EXPECT_FALSE(device.connect("/dev/null", SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect("/dev/null", SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -76,7 +76,7 @@ TEST(ConnectTest, ConnectToRegularFileReturnsFalseAndStaysClosed)
   SerialDevice device;
   configureValid(device);
 
-  EXPECT_FALSE(device.connect(path, SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(path, SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 
   unlink(path.c_str());
@@ -89,7 +89,7 @@ TEST(ConnectTest, ConnectToNonexistentPathReturnsFalseAndStaysClosed)
   SerialDevice device;
   configureValid(device);
 
-  EXPECT_FALSE(device.connect(path, SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(path, SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -98,7 +98,7 @@ TEST(ConnectTest, ConnectToTerminalWithoutBaudRateReturnsFalseAndStaysClosed)
   PtyPair pair;
   SerialDevice device; // baud rate deliberately left unset
 
-  EXPECT_FALSE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
 
@@ -108,11 +108,11 @@ TEST(ConnectTest, ConnectFromClosedAfterDisconnectIsAllowed)
   SerialDevice device;
   configureValid(device);
 
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
-  ASSERT_TRUE(device.disconnect());
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
+  ASSERT_EQ(device.disconnect(), true);
   ASSERT_EQ(device.status(), SerialDevice::State::CLOSED);
 
-  EXPECT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
 }
 
@@ -122,14 +122,14 @@ TEST(ConnectTest, ConnectFromDisconnectedIsAllowed)
   SerialDevice device;
   configureValid(device);
 
-  ASSERT_TRUE(device.connect(first_pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(first_pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   first_pair.hangup();
   uint8_t buffer = 0;
   ASSERT_EQ(readWithRetry(device, &buffer, 1), -1);
   ASSERT_EQ(device.status(), SerialDevice::State::DISCONNECTED);
 
   PtyPair second_pair;
-  EXPECT_TRUE(device.connect(second_pair.slavePath(), SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(second_pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
 }
 
@@ -139,7 +139,7 @@ TEST(ConnectTest, ConnectWhileOpenReturnsFalseAndPreservesConnection)
   SerialDevice device;
   configureValid(device);
 
-  ASSERT_TRUE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   ASSERT_EQ(device.status(), SerialDevice::State::OPEN);
 
   // Known discrepancy D1 (see docs/intended_behavior.md): the current
@@ -149,7 +149,7 @@ TEST(ConnectTest, ConnectWhileOpenReturnsFalseAndPreservesConnection)
   GTEST_SKIP() << "D1: connect() while OPEN returns true and reconnects instead of "
                   "returning false and preserving the existing connection";
 
-  EXPECT_FALSE(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH));
+  EXPECT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
   expectConnectionWorks(device, pair);
 }
