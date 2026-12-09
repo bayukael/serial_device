@@ -37,11 +37,6 @@ namespace
 
 TEST(WriteDataTest, WriteClosedReturnsMinusThree)
 {
-  // Known discrepancy D3 (see docs/intended_behavior.md): the current
-  // implementation returns -1 for a CLOSED device instead of -3. The test is
-  // skipped until D3 is fixed so the suite result stays unambiguous.
-  GTEST_SKIP() << "D3: writeData() on a CLOSED device returns -1 instead of -3";
-
   SerialDevice device;
   ASSERT_EQ(device.status(), SerialDevice::State::CLOSED);
 
