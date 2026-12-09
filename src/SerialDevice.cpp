@@ -119,6 +119,7 @@ namespace pendarlab::lib::comm::transport
       tty.c_cflag &= ~CRTSCTS; // Disable RTS/CTS hardware flow control (most common)
     }
 
+    tty.c_cflag &= ~CSIZE; // Clear the character size bits before applying the new size
     switch (num_of_bits_per_byte_) {
       case NumOfBitsPerByte::FIVE: tty.c_cflag |= CS5; break;
 

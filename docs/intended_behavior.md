@@ -2,7 +2,7 @@
 
 This document describes the **intended** behavior of the `serial_device` library. It is a specification, not a description of the current implementation: the current code may differ from what is written here. Where it does, the implementation is wrong and the difference is recorded in [Known discrepancies](#known-discrepancies).
 
-The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover (for example `D6`), so a test run has an unambiguous result. One discrepancy, D8, cannot be observed reliably from outside the library; it is verified by code inspection only and is labelled as such in the discrepancy table.
+The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover (for example `D7`), so a test run has an unambiguous result. One discrepancy, D8, cannot be observed reliably from outside the library; it is verified by code inspection only and is labelled as such in the discrepancy table. The `setNumOfBitsPerByte()` test is also skipped, but for a platform reason rather than an implementation gap: Linux pseudoterminals force 8-bit characters, so a stored 7-bit size cannot be read back, and that behavior is verified by code inspection.
 
 ## Configuration functions (`set*()`)
 
@@ -21,6 +21,7 @@ Intended behavior:
 - Return `true` while the device is **CLOSED**. The setting is stored and applied when `connect()` is called.
 - When the device is **OPEN**, return `false` if the device is not a terminal device or the setting cannot be applied, and `true` otherwise.
 - Applying settings does not change the connection state.
+- `setNumOfBitsPerByte()` is applied both at `connect()` for a value stored while **CLOSED** and when it is changed while **OPEN**, and the selected size replaces the previous one. On a Linux pseudoterminal the selected size cannot be observed through `tcgetattr()`, because the PTY driver forces 8-bit characters; this property is verified by code inspection.
 
 > The "OPEN but not a terminal device" case cannot be reached through the public API, because `connect()` only succeeds on a terminal device. The non-terminal behavior is therefore exercised through `connect()` instead.
 
@@ -84,7 +85,6 @@ The following are differences between the intended behavior above and the curren
 
 | ID | Intended behavior | Current behavior | Test |
 | --- | --- | --- | --- |
-| D6 | `setNumOfBitsPerByte()` is applied at `connect()`. | The `CSIZE` bits are OR-ed instead of cleared, so anything other than `EIGHT` (for example `SEVEN`) is not applied. | `SetConfigurationTest.NumOfBitsPerByteStoredWhileClosedIsAppliedAtConnect` |
 | D7 | `setParity(EVEN/ODD)` enables parity at `connect()`. | `PARENB` is never set, so `EVEN` and `ODD` parity are not enabled (`NONE` works). | `SetConfigurationTest.ParityStoredWhileClosedIsAppliedAtConnect` |
 | D8 | `disconnect()` always returns `true`. | `disconnect()` returns `false` if `close()` fails. | not covered by a test (a `close()` failure is not reliably inducible); observed by inspection |
 
