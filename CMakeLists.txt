@@ -31,11 +31,26 @@ set_target_properties(SerialDevice PROPERTIES
 )
 
 # Test
-add_executable(serial_device_test test/serial_device_test.cpp)
-target_include_directories(serial_device_test PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+enable_testing()
+
+add_executable(serial_device_test
+    test/test_main.cpp
+    test/support/pty_pair.cpp
+    test/serial_device_set_test.cpp
+    test/serial_device_connect_test.cpp
+    test/serial_device_disconnect_test.cpp
+    test/serial_device_read_test.cpp
+    test/serial_device_write_test.cpp
+    test/serial_device_state_test.cpp
+    test/serial_device_hangup_test.cpp
 )
-target_link_libraries(serial_device_test PUBLIC SerialDevice gtest)
+target_include_directories(serial_device_test PRIVATE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/support
+)
+target_link_libraries(serial_device_test PRIVATE SerialDevice gtest)
+
+add_test(NAME serial_device_test COMMAND serial_device_test)
 
 ##############################################################################
 ######################     Define Files to Install     #######################

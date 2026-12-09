@@ -22,17 +22,21 @@ Requires CMake >= 3.13, a C++17 compiler, and GoogleTest (`find_package(GTest CO
 cmake -S . -B build -G Ninja
 cmake --build build
 ./build/serial_device_test    # GoogleTest runner
+# or, equivalently
+ctest --test-dir build --output-on-failure
 ```
 
 Run a single test with a GTest filter:
 
 ```bash
-./build/serial_device_test --gtest_filter='SerialDeviceTest.WriteThenReadTest'
+./build/serial_device_test --gtest_filter='ConnectTest.*'
 ```
 
 There are no lint/format targets; building and running `serial_device_test` is the only verification.
 
-> **Testing quirk:** the test suite opens a PTY pair at the hardcoded paths `/tmp/pty1` and `/tmp/pty2` (via `socat`). If the tests fail to open the port, make sure `/tmp/pty1` and `/tmp/pty2` exist and are free.
+## Intended behavior
+
+[`docs/intended_behavior.md`](docs/intended_behavior.md) is the specification of what the library is supposed to do: the `set*()` semantics, `connect()`/`disconnect()`, the `readData()`/`writeData()` return-code tables, the state machine, and how a remote hangup is detected. It describes *intended* behavior, which may differ from the current implementation. Known differences are listed in that document; they are not fixed by the test suite and are meant to be handled by follow-up tasks.
 
 ## Install
 
@@ -94,4 +98,19 @@ serial.disconnect();
 
 ## Tests
 
-`test/serial_device_test.cpp` uses GoogleTest. It connects two `SerialDevice` instances to a PTY pair and verifies that bytes written on one end are read back on the other (single-byte write/read and bulk write/read). `test/read_serial.cpp` is a small manual PTY helper and is not built by CMake.
+The suite is built as `serial_device_test` and registered with CTest. The tests are grouped by behavior in `test/`:
+
+| File | Covers |
+| --- | --- |
+| `serial_device_set_test.cpp` | `set*()` return values and that settings stored while CLOSED are applied at `connect()` |
+| `serial_device_connect_test.cpp` | `connect()` success/failure paths, from CLOSED/DISCONNECTED, and while already OPEN |
+| `serial_device_disconnect_test.cpp` | `disconnect()` from CLOSED/OPEN/DISCONNECTED and idempotency |
+| `serial_device_read_test.cpp` | the `readData()` return-code matrix |
+| `serial_device_write_test.cpp` | the `writeData()` return-code matrix |
+| `serial_device_state_test.cpp` | the OPEN/DISCONNECTED/CLOSED state machine |
+| `serial_device_hangup_test.cpp` | remote-hangup detection through `readData()`/`writeData()` |
+
+Every test creates its own PTY pair with `posix_openpt()`/`grantpt()`/`unlockpt()` (see `test/support/pty_pair.h`) and closes it on teardown; no `socat` and no pre-created `/tmp/ptyN` paths are involved. Non-terminal paths use `/dev/null` and a regular file, so the failure paths are reached with real devices instead of mocks.
+
+The tests are a direct translation of [`docs/intended_behavior.md`](docs/intended_behavior.md). Where the current implementation does not yet satisfy the intended behavior, the test is skipped with `GTEST_SKIP()` and names the discrepancy (`D1`–`D4`, `D6`, `D7`). D5 and D8 are verified by code inspection only, because observing them reliably from outside the library would require assumptions that do not hold (such as descriptor reuse); they are labelled as inspection-only in the document. This keeps the suite result unambiguous: a run passes, and every skipped test is listed with its reason.
+
