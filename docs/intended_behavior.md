@@ -2,7 +2,7 @@
 
 This document describes the **intended** behavior of the `serial_device` library. It is a specification, not a description of the current implementation: the current code may differ from what is written here. Where it does, the implementation is wrong and the difference is recorded in [Known discrepancies](#known-discrepancies).
 
-The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover (for example `D6`), so a test run has an unambiguous result. Two discrepancies, D5 and D8, cannot be observed reliably from outside the library; those are verified by code inspection only and are labelled as such in the discrepancy table.
+The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover (for example `D6`), so a test run has an unambiguous result. One discrepancy, D8, cannot be observed reliably from outside the library; it is verified by code inspection only and is labelled as such in the discrepancy table.
 
 ## Configuration functions (`set*()`)
 
@@ -50,7 +50,7 @@ Intended behavior:
 | `0` | no data is available to read |
 | `> 0` | the number of bytes read |
 
-Each error code is returned **without operating on the file descriptor**: the state and mode are checked before `read()` is called. This property is verified by code inspection only (see D5); observing it from outside the library would require an unreliable assumption about descriptor reuse, so it is not an automated assertion.
+Each error code is returned **without operating on the file descriptor**: the state and mode are checked before `read()` is called. This property is verified by code inspection only; observing it from outside the library would require an unreliable assumption about descriptor reuse, so it is not an automated assertion.
 
 ## `writeData()`
 
@@ -80,15 +80,14 @@ The user should be able to detect a remote hangup (**DISCONNECTED** state) by ca
 
 ## Known discrepancies
 
-The following are differences between the intended behavior above and the current implementation. Tests that assert the intended behavior are skipped and name the discrepancy ID. D5 and D8 are verified by code inspection only because they cannot be observed reliably from outside the library.
+The following are differences between the intended behavior above and the current implementation. Tests that assert the intended behavior are skipped and name the discrepancy ID. D8 is verified by code inspection only because it cannot be observed reliably from outside the library.
 
 | ID | Intended behavior | Current behavior | Test |
 | --- | --- | --- | --- |
-| D5 | `readData()` checks state/mode before `read()`, so error returns never operate on the descriptor. | `readData()` calls `read()` first. A **CLOSED**/**DISCONNECTED** read therefore operates on a stale descriptor (which, on a device that was never connected, is uninitialized) and may block or consume data from a reused descriptor. | not covered by a test (observing it reliably from outside would require an assumption about descriptor reuse); observed by inspection |
 | D6 | `setNumOfBitsPerByte()` is applied at `connect()`. | The `CSIZE` bits are OR-ed instead of cleared, so anything other than `EIGHT` (for example `SEVEN`) is not applied. | `SetConfigurationTest.NumOfBitsPerByteStoredWhileClosedIsAppliedAtConnect` |
 | D7 | `setParity(EVEN/ODD)` enables parity at `connect()`. | `PARENB` is never set, so `EVEN` and `ODD` parity are not enabled (`NONE` works). | `SetConfigurationTest.ParityStoredWhileClosedIsAppliedAtConnect` |
 | D8 | `disconnect()` always returns `true`. | `disconnect()` returns `false` if `close()` fails. | not covered by a test (a `close()` failure is not reliably inducible); observed by inspection |
 
 ### Other observations
 
-- On a device that was never connected, `SerialDeviceImpl::device_desc_` is uninitialized. Combined with D5, any `readData()` call on a fresh **CLOSED** device may operate on an arbitrary descriptor. The tests bring the device to **CLOSED** through `connect()` + `disconnect()` so they never touch an unknown descriptor.
+- On a device that was never connected, `SerialDeviceImpl::device_desc_` is uninitialized. `readData()` checks the state and mode before calling `read()`, so the **CLOSED**, **WRITE_ONLY**, and **DISCONNECTED** returns never evaluate the descriptor; it is only used once the device is **OPEN**. The tests bring the device to **CLOSED** through `connect()` + `disconnect()` so they never touch an unknown descriptor.
