@@ -306,6 +306,18 @@ namespace pendarlab::lib::comm::transport
   int SerialDevice::readData(uint8_t* read_buffer, unsigned int buffer_size)
   {
     std::lock_guard<std::mutex> lock(p_impl_->fd_mutex_);
+    // Check the state and mode before read() so these error returns never operate on the descriptor. On a device that was
+    // never connected, device_desc_ is uninitialized; the checks make it unreachable from the CLOSED/WRITE_ONLY/DISCONNECTED
+    // returns.
+    if (p_impl_->status_ == State::CLOSED) {
+      return -3;
+    }
+    if (p_impl_->rw_mode_ == RWMode::WRITE_ONLY) {
+      return -2;
+    }
+    if (p_impl_->status_ == State::DISCONNECTED) {
+      return -1;
+    }
     // When a terminal device is disconnected, any read() operation will return 0.
     // Reference: https://pubs.opengroup.org/onlinepubs/009656599/toc.pdf, page 120, chapter 9.1.10. Modem Disconnect
     //
@@ -313,13 +325,7 @@ namespace pendarlab::lib::comm::transport
     // Reference: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap11.html
     int read_status = read(p_impl_->device_desc_, read_buffer, buffer_size);
 
-    if (p_impl_->status_ == State::CLOSED) {
-      return -3;
-    }
-    if (p_impl_->rw_mode_ == RWMode::WRITE_ONLY) {
-      return -2;
-    }
-    if (read_status == 0 || p_impl_->status_ == State::DISCONNECTED) {
+    if (read_status == 0) {
       disconnect();
       p_impl_->status_ = State::DISCONNECTED;
       return -1;

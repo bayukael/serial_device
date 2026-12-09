@@ -8,7 +8,7 @@
 //
 // Each error code is returned without operating on the file descriptor: the
 // state and mode are checked before read() is called. That property is verified
-// by code inspection only (D5 in docs/intended_behavior.md).
+// by code inspection only (see docs/intended_behavior.md).
 //
 // See docs/intended_behavior.md.
 
@@ -35,9 +35,9 @@ namespace
 TEST(ReadDataTest, ReadClosedReturnsMinusThree)
 {
   // Bring the device back to CLOSED through the public API. A device that was
-  // connected and then disconnected keeps a known (closed) descriptor, which
-  // lets this test run deterministically even though the current
-  // implementation calls read() before checking the state (discrepancy D5).
+  // connected and then disconnected keeps a known (closed) descriptor, so this
+  // test exercises the CLOSED return without relying on an uninitialized
+  // descriptor.
   PtyPair pair;
   SerialDevice device;
   configureValid(device);
