@@ -333,7 +333,7 @@ namespace pendarlab::lib::comm::transport
   {
     std::lock_guard<std::mutex> lock(p_impl_->fd_mutex_);
     if (p_impl_->status_ == State::CLOSED) {
-      return -1;
+      return -3;
     }
     if (p_impl_->rw_mode_ == RWMode::READ_ONLY) {
       return -2;

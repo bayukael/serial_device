@@ -2,7 +2,7 @@
 
 This document describes the **intended** behavior of the `serial_device` library. It is a specification, not a description of the current implementation: the current code may differ from what is written here. Where it does, the implementation is wrong and the difference is recorded in [Known discrepancies](#known-discrepancies).
 
-The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover (for example `D3`), so a test run has an unambiguous result. Two discrepancies, D5 and D8, cannot be observed reliably from outside the library; those are verified by code inspection only and are labelled as such in the discrepancy table.
+The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover (for example `D4`), so a test run has an unambiguous result. Two discrepancies, D5 and D8, cannot be observed reliably from outside the library; those are verified by code inspection only and are labelled as such in the discrepancy table.
 
 ## Configuration functions (`set*()`)
 
@@ -84,7 +84,6 @@ The following are differences between the intended behavior above and the curren
 
 | ID | Intended behavior | Current behavior | Test |
 | --- | --- | --- | --- |
-| D3 | `writeData()` on a **CLOSED** device returns `-3`. | `writeData()` on a **CLOSED** device returns `-1`. | `WriteDataTest.WriteClosedReturnsMinusThree` |
 | D4 | `writeData()` detects a remote hangup, moves the state to **DISCONNECTED**, and later calls return `-1`. | `writeData()` returns `-1` for the failed write but the state stays **OPEN**, so later calls keep operating on the descriptor. | `HangupTest.WriteDetectsHangupAndMarksDisconnected` |
 | D5 | `readData()` checks state/mode before `read()`, so error returns never operate on the descriptor. | `readData()` calls `read()` first. A **CLOSED**/**DISCONNECTED** read therefore operates on a stale descriptor (which, on a device that was never connected, is uninitialized) and may block or consume data from a reused descriptor. | not covered by a test (observing it reliably from outside would require an assumption about descriptor reuse); observed by inspection |
 | D6 | `setNumOfBitsPerByte()` is applied at `connect()`. | The `CSIZE` bits are OR-ed instead of cleared, so anything other than `EIGHT` (for example `SEVEN`) is not applied. | `SetConfigurationTest.NumOfBitsPerByteStoredWhileClosedIsAppliedAtConnect` |
