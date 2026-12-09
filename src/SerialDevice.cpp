@@ -136,10 +136,12 @@ namespace pendarlab::lib::comm::transport
         break;
 
       case Parity::ODD:
-        tty.c_cflag |= PARODD; // Use odd parity
+        tty.c_cflag |= PARENB;  // Enable parity
+        tty.c_cflag |= PARODD;  // Use odd parity
         break;
 
       case Parity::EVEN:
+        tty.c_cflag |= PARENB;  // Enable parity
         tty.c_cflag &= ~PARODD; // Use even parity
         break;
     }
