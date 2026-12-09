@@ -57,13 +57,6 @@ TEST(HangupTest, WriteDetectsHangupAndMarksDisconnected)
 
   pair.hangup();
 
-  // Known discrepancy D4 (see docs/intended_behavior.md): writeData() returns
-  // -1 on the failed write but does not detect the hangup, so the state stays
-  // OPEN and later calls keep operating on the descriptor. The test is skipped
-  // until D4 is fixed so the suite result stays unambiguous.
-  GTEST_SKIP() << "D4: writeData() does not detect a remote hangup (state stays OPEN "
-                  "instead of becoming DISCONNECTED)";
-
   const uint8_t payload = 0x55;
   EXPECT_EQ(device.writeData(&payload, 1), -1);
   EXPECT_EQ(device.status(), SerialDevice::State::DISCONNECTED);

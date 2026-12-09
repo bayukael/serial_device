@@ -1,5 +1,6 @@
 #include "serial_device/SerialDevice.h"
 
+#include <cerrno>  // errno, EIO
 #include <fcntl.h> // Contains file controls like O_RDWR
 #include <mutex>
 #include <string>
@@ -338,7 +339,20 @@ namespace pendarlab::lib::comm::transport
     if (p_impl_->rw_mode_ == RWMode::READ_ONLY) {
       return -2;
     }
+    if (p_impl_->status_ == State::DISCONNECTED) {
+      return -1;
+    }
+    errno = 0;
     int bytes_written = static_cast<int>(write(p_impl_->device_desc_, write_buffer, length));
+    // Capture errno before tcdrain() can overwrite it. A hung-up terminal device makes write() fail with EIO; that is how
+    // a remote hangup is detected on the write path (read() reports 0 on the same condition).
+    int write_errno = errno;
+    if (bytes_written == -1 && write_errno == EIO) {
+      // The state is still OPEN, so disconnect() closes the descriptor. Ignore its return value; D8 is a separate task.
+      disconnect();
+      p_impl_->status_ = State::DISCONNECTED;
+      return -1;
+    }
     tcdrain(p_impl_->device_desc_);
     return bytes_written;
   }
