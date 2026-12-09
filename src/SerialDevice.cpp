@@ -295,6 +295,10 @@ namespace pendarlab::lib::comm::transport
         return false;
       }
     }
+    // Always end in CLOSED, including from DISCONNECTED. The read-hangup path
+    // already closed the descriptor before setting DISCONNECTED, so we must not
+    // close() again here: the descriptor number may have been reused.
+    p_impl_->status_ = State::CLOSED;
     return true;
   }
 

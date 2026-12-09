@@ -84,12 +84,6 @@ TEST(HangupTest, DisconnectAfterDetectedHangupReturnsToClosed)
   ASSERT_EQ(readWithRetry(device, &buffer, 1), -1);
   ASSERT_EQ(device.status(), SerialDevice::State::DISCONNECTED);
 
-  // Known discrepancy D2 (see docs/intended_behavior.md): disconnect() returns
-  // true but leaves the state at DISCONNECTED instead of CLOSED. The test is
-  // skipped until D2 is fixed so the suite result stays unambiguous.
-  GTEST_SKIP() << "D2: disconnect() after a detected hangup returns true but leaves "
-                  "the state at DISCONNECTED instead of CLOSED";
-
   EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }

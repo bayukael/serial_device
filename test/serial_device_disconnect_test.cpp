@@ -76,13 +76,6 @@ TEST(DisconnectTest, DisconnectFromDisconnectedReturnsTrueAndReturnsToClosed)
   SerialDevice device;
   bringToDisconnected(device, pair);
 
-  // Known discrepancy D2 (see docs/intended_behavior.md): the current
-  // implementation returns true but leaves the state at DISCONNECTED instead of
-  // returning the device to CLOSED. The test is skipped until D2 is fixed so
-  // the suite result stays unambiguous.
-  GTEST_SKIP() << "D2: disconnect() from DISCONNECTED returns true but leaves the "
-                  "state at DISCONNECTED instead of CLOSED";
-
   EXPECT_EQ(device.disconnect(), true);
   EXPECT_EQ(device.status(), SerialDevice::State::CLOSED);
 }
