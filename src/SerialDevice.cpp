@@ -255,11 +255,8 @@ namespace pendarlab::lib::comm::transport
   bool SerialDevice::connect(const std::string& device_path, const RWMode& rw_mode)
   {
     if (p_impl_->status_ == State::OPEN) {
-      // If it is already connected, we disconnect it first. If it fails to disconnect, we return false.
-      if (!this->disconnect()) {
-        return false;
-      }
-      // After it is disconnected, we can continue the connecting process.
+      // Already connected: leave the existing connection untouched. The caller must call disconnect() before connecting again.
+      return false;
     }
     // O_NDELAY is used so that if read() is called and there is no data available, read() will return -1 and if the connection is
     // interrupted, read() will return 0. Reference: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap11.html

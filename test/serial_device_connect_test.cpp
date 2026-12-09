@@ -142,13 +142,6 @@ TEST(ConnectTest, ConnectWhileOpenReturnsFalseAndPreservesConnection)
   ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
   ASSERT_EQ(device.status(), SerialDevice::State::OPEN);
 
-  // Known discrepancy D1 (see docs/intended_behavior.md): the current
-  // implementation disconnects and reconnects instead of returning false and
-  // leaving the existing connection untouched. The test is skipped until D1 is
-  // fixed so the suite result stays unambiguous.
-  GTEST_SKIP() << "D1: connect() while OPEN returns true and reconnects instead of "
-                  "returning false and preserving the existing connection";
-
   EXPECT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), false);
   EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
   expectConnectionWorks(device, pair);

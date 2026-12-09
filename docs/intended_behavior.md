@@ -84,7 +84,6 @@ The following are differences between the intended behavior above and the curren
 
 | ID | Intended behavior | Current behavior | Test |
 | --- | --- | --- | --- |
-| D1 | `connect()` while **OPEN** returns `false` and preserves the existing connection. | `connect()` while **OPEN** returns `true`, disconnects, and reconnects. | `ConnectTest.ConnectWhileOpenReturnsFalseAndPreservesConnection` |
 | D2 | `disconnect()` from **DISCONNECTED** returns `true` and leaves the device **CLOSED**. | `disconnect()` returns `true` but the state remains **DISCONNECTED**. | `DisconnectTest.DisconnectFromDisconnectedReturnsTrueAndReturnsToClosed`, `HangupTest.DisconnectAfterDetectedHangupReturnsToClosed` |
 | D3 | `writeData()` on a **CLOSED** device returns `-3`. | `writeData()` on a **CLOSED** device returns `-1`. | `WriteDataTest.WriteClosedReturnsMinusThree` |
 | D4 | `writeData()` detects a remote hangup, moves the state to **DISCONNECTED**, and later calls return `-1`. | `writeData()` returns `-1` for the failed write but the state stays **OPEN**, so later calls keep operating on the descriptor. | `HangupTest.WriteDetectsHangupAndMarksDisconnected` |
