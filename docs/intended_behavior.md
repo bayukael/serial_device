@@ -84,7 +84,6 @@ The following are differences between the intended behavior above and the curren
 
 | ID | Intended behavior | Current behavior | Test |
 | --- | --- | --- | --- |
-| D2 | `disconnect()` from **DISCONNECTED** returns `true` and leaves the device **CLOSED**. | `disconnect()` returns `true` but the state remains **DISCONNECTED**. | `DisconnectTest.DisconnectFromDisconnectedReturnsTrueAndReturnsToClosed`, `HangupTest.DisconnectAfterDetectedHangupReturnsToClosed` |
 | D3 | `writeData()` on a **CLOSED** device returns `-3`. | `writeData()` on a **CLOSED** device returns `-1`. | `WriteDataTest.WriteClosedReturnsMinusThree` |
 | D4 | `writeData()` detects a remote hangup, moves the state to **DISCONNECTED**, and later calls return `-1`. | `writeData()` returns `-1` for the failed write but the state stays **OPEN**, so later calls keep operating on the descriptor. | `HangupTest.WriteDetectsHangupAndMarksDisconnected` |
 | D5 | `readData()` checks state/mode before `read()`, so error returns never operate on the descriptor. | `readData()` calls `read()` first. A **CLOSED**/**DISCONNECTED** read therefore operates on a stale descriptor (which, on a device that was never connected, is uninitialized) and may block or consume data from a reused descriptor. | not covered by a test (observing it reliably from outside would require an assumption about descriptor reuse); observed by inspection |
