@@ -80,7 +80,7 @@ The user should be able to detect a remote hangup (**DISCONNECTED** state) by ca
 
 ## Known discrepancies
 
-The following are differences between the intended behavior above and the current implementation. They are intentionally **not** fixed by this task; each one is a candidate for a follow-up fix task. Tests that assert the intended behavior are skipped and name the discrepancy ID. D5 and D8 are verified by code inspection only because they cannot be observed reliably from outside the library.
+The following are differences between the intended behavior above and the current implementation. Tests that assert the intended behavior are skipped and name the discrepancy ID. D5 and D8 are verified by code inspection only because they cannot be observed reliably from outside the library.
 
 | ID | Intended behavior | Current behavior | Test |
 | --- | --- | --- | --- |
