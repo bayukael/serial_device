@@ -53,11 +53,11 @@ Intended behavior:
 | `0` | no data is available to read |
 | `> 0` | the number of bytes read |
 
-Each error code is returned **without operating on the file descriptor**: the state and mode are checked before `read()` is called. This property is verified by code inspection only; observing it from outside the library would require an unreliable assumption about descriptor reuse, so it is not an automated assertion.
+The `-3` and `-2` returns, and the `-1` return for a device that is already **DISCONNECTED**, are produced **without operating on the file descriptor**: the state and mode are checked before `read()` is called. That ordering is verified by code inspection only; observing it from outside the library would require an unreliable assumption about descriptor reuse, so it is not an automated assertion. The `-4` return, and the `-1` that reports a hangup detected by `read()` returning `0`, necessarily follow the `read()` call and therefore do use the descriptor.
 
 - **Zero-length read:** `readData(buffer, 0)` returns `0` without calling `read()` and without changing the state. The state and mode checks run first, so a zero-length call on a **CLOSED**, **WRITE_ONLY**, or **DISCONNECTED** device still returns `-3`, `-2`, or `-1`.
 - **No data:** `readData()` returns `0` when `read()` would block (`EAGAIN`/`EWOULDBLOCK`), and when the call is interrupted before any byte is read (`EINTR`); the caller may retry in both cases.
-- **`-4`:** any other `read()` failure returns `-4`, leaves the device **OPEN**, and preserves `errno` (captured immediately after `read()`) so the caller can inspect it. A remote hangup is still reported as `-1`, never `-4`.
+- **`-4`:** any other `read()` failure (for example, an invalid buffer address reported as `EFAULT`) returns `-4`, leaves the device **OPEN**, and preserves `errno` (captured immediately after `read()`) so the caller can inspect it. A remote hangup is still reported as `-1`, never `-4`.
 
 ## `writeData()`
 
@@ -72,7 +72,7 @@ Each error code is returned **without operating on the file descriptor**: the st
 | `0` | no data is written (for example, a zero-length write) |
 | `> 0` | the number of bytes written; may be smaller than `length` |
 
-Each error code is returned **without operating on the file descriptor**: the state and mode are checked before `write()` is called. Like the `readData()` property above, this is verified by code inspection only.
+The `-3` and `-2` returns, and the `-1` return for a device that is already **DISCONNECTED**, are produced **without operating on the file descriptor**: the state and mode are checked before `write()` is called. Like the `readData()` ordering above, this is verified by code inspection only. The `-4` return, and the `-1` that reports a hangup detected by `write()` failing with `EIO`, necessarily follow the `write()` call and therefore do use the descriptor.
 
 - **Zero-length write:** `writeData(buffer, 0)` returns `0` without calling `write()` or `tcdrain()` and without changing the state. The state and mode checks run first, so a zero-length call on a **CLOSED**, **READ_ONLY**, or **DISCONNECTED** device still returns `-3`, `-2`, or `-1`.
 - **Partial writes:** `writeData()` issues a single `write()` and does not loop. A positive return may be smaller than `length`, and the caller must loop until the whole buffer is written. There is no internal retry or timeout.

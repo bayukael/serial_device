@@ -8,8 +8,10 @@
 //   >0 -> the number of bytes written; may be smaller than length, so callers
 //         that need to send the whole buffer must loop
 //
-// Each error code is returned without operating on the file descriptor: the
-// state and mode are checked before write() is called.
+// The -3/-2 returns and the already-DISCONNECTED -1 return are produced without
+// operating on the file descriptor, because the state and mode are checked
+// before write() is called. -4, and the -1 for a hangup detected by write()
+// failing with EIO, necessarily follow a write() call.
 //
 // See docs/intended_behavior.md.
 

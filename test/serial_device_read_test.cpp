@@ -7,12 +7,13 @@
 //    0 -> no data is available to read (including a zero-length read)
 //   >0 -> the number of bytes read
 //
-// Each error code is returned without operating on the file descriptor: the
-// state and mode are checked before read() is called. That property is verified
-// by code inspection only (see docs/intended_behavior.md). The -4 mapping for a
-// read failure other than EAGAIN/EWOULDBLOCK and EINTR is likewise verified by
-// inspection only: on a PTY a remote hangup surfaces as read() == 0 (-1), not as
-// an I/O error, so it cannot be forced through the public API without mocking.
+// The -3/-2 returns and the already-DISCONNECTED -1 return are produced without
+// operating on the file descriptor: the state and mode are checked before
+// read() is called. That ordering is verified by code inspection only (see
+// docs/intended_behavior.md). -4, and the -1 for a hangup detected by read()
+// returning 0, necessarily follow a read() call. The -4 mapping is reachable
+// through the public API: an unmapped buffer address makes read() fail with
+// EFAULT.
 //
 // See docs/intended_behavior.md.
 
@@ -21,6 +22,7 @@
 #include <gtest/gtest.h>
 #include <serial_device/SerialDevice.h>
 
+#include <cerrno>
 #include <cstdint>
 
 using namespace pendarlab::lib::comm::transport;
@@ -198,3 +200,37 @@ TEST(ReadDataTest, ReadZeroLengthDisconnectedReturnsMinusOne)
   EXPECT_EQ(device.status(), SerialDevice::State::DISCONNECTED);
 }
 
+TEST(ReadDataTest, ReadFaultReturnsMinusFourWithEfaultAndStaysOpen)
+{
+  PtyPair pair;
+  SerialDevice device;
+  configureValid(device);
+  ASSERT_EQ(device.connect(pair.slavePath(), SerialDevice::RWMode::BOTH), true);
+
+  // Queue a byte so read() is actually attempted instead of the call reporting
+  // "no data" before touching the buffer.
+  const uint8_t data[] = { 0x5A };
+  ASSERT_EQ(pair.writePeer(data, sizeof(data)), static_cast<ssize_t>(sizeof(data)));
+
+  // An unmapped buffer address makes read() fail with EFAULT: a read I/O error
+  // that is neither EAGAIN/EWOULDBLOCK nor EINTR, and is not a hangup. -4 must
+  // preserve errno and leave the device OPEN.
+  uint8_t* const unmapped = reinterpret_cast<uint8_t*>(1);
+  errno = 0;
+  EXPECT_EQ(device.readData(unmapped, 1), -4);
+  EXPECT_EQ(errno, EFAULT);
+  EXPECT_EQ(device.status(), SerialDevice::State::OPEN);
+
+  // The failed read did not tear down the link: both directions still work.
+  const uint8_t payload = 0x3C;
+  EXPECT_EQ(device.writeData(&payload, 1), 1);
+  uint8_t received = 0;
+  EXPECT_EQ(readPeerWithRetry(pair, &received, 1), 1);
+  EXPECT_EQ(received, payload);
+
+  const uint8_t reply = 0xC3;
+  ASSERT_EQ(pair.writePeer(&reply, 1), 1);
+  received = 0;
+  EXPECT_EQ(readWithRetry(device, &received, 1), 1);
+  EXPECT_EQ(received, reply);
+}
