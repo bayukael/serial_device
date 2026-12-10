@@ -322,12 +322,22 @@ namespace pendarlab::lib::comm::transport
     if (p_impl_->status_ == State::DISCONNECTED) {
       return -1;
     }
+    // A zero-length read is a no-op. It must not call read(): read(fd, buf, 0) returns 0, which is also how a remote
+    // hangup is reported below. The state/mode checks above run first so a zero-length call still reports CLOSED,
+    // the wrong mode, and DISCONNECTED.
+    if (buffer_size == 0) {
+      return 0;
+    }
     // When a terminal device is disconnected, any read() operation will return 0.
     // Reference: https://pubs.opengroup.org/onlinepubs/009656599/toc.pdf, page 120, chapter 9.1.10. Modem Disconnect
     //
-    // Because O_NDELAY is set, if read() is called and there is no data available, read() will return -1.
+    // Because O_NDELAY is set, if read() is called and there is no data available, read() will return -1 with
+    // EAGAIN/EWOULDBLOCK.
     // Reference: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap11.html
+    errno = 0;
     int read_status = read(p_impl_->device_desc_, read_buffer, buffer_size);
+    // Capture errno immediately after read(); nothing between here and the returns below may overwrite it.
+    int read_errno = errno;
 
     if (read_status == 0) {
       disconnect();
@@ -335,7 +345,18 @@ namespace pendarlab::lib::comm::transport
       return -1;
     }
     if (read_status == -1) {
-      return 0;
+      if (read_errno == EAGAIN || read_errno == EWOULDBLOCK) {
+        // The descriptor is non-blocking (O_NDELAY) and no data is available right now.
+        return 0;
+      }
+      if (read_errno == EINTR) {
+        // Interrupted before any byte was read: report "no data"; the caller may retry.
+        return 0;
+      }
+      // A read I/O error that is not a remote hangup and not "no data". Leave the device OPEN and preserve errno for
+      // the caller. Restoring it explicitly guards against future edits adding calls that clobber it.
+      errno = read_errno;
+      return -4;
     }
     return read_status;
   }
@@ -352,6 +373,11 @@ namespace pendarlab::lib::comm::transport
     if (p_impl_->status_ == State::DISCONNECTED) {
       return -1;
     }
+    // A zero-length write is a no-op. Do not call write() or tcdrain(), and do not change the state. The state/mode
+    // checks above run first so a zero-length call still reports CLOSED, the wrong mode, and DISCONNECTED.
+    if (length == 0) {
+      return 0;
+    }
     errno = 0;
     int bytes_written = static_cast<int>(write(p_impl_->device_desc_, write_buffer, length));
     // Capture errno before tcdrain() can overwrite it. A hung-up terminal device makes write() fail with EIO; that is how
@@ -363,6 +389,12 @@ namespace pendarlab::lib::comm::transport
       disconnect();
       p_impl_->status_ = State::DISCONNECTED;
       return -1;
+    }
+    if (bytes_written == -1) {
+      // Any other write failure — including EAGAIN/EWOULDBLOCK when the output queue is full — is a generic I/O error.
+      // The device stays OPEN (a full queue is not a hangup) and errno is preserved for the caller.
+      errno = write_errno;
+      return -4;
     }
     tcdrain(p_impl_->device_desc_);
     return bytes_written;

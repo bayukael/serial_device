@@ -36,7 +36,7 @@ There are no lint/format targets; building and running `serial_device_test` is t
 
 ## Intended behavior
 
-[`docs/intended_behavior.md`](docs/intended_behavior.md) is the specification of what the library is supposed to do: the `set*()` semantics, `connect()`/`disconnect()`, the `readData()`/`writeData()` return-code tables, the state machine, and how a remote hangup is detected. It describes *intended* behavior, which may differ from the current implementation. Known differences are listed in that document; they are not fixed by the test suite and are meant to be handled by follow-up tasks.
+[`docs/intended_behavior.md`](docs/intended_behavior.md) is the specification of what the library is supposed to do: the `set*()` semantics, `connect()`/`disconnect()`, the `readData()`/`writeData()` return-code tables, the state machine, and how a remote hangup is detected. It describes *intended* behavior and is the authority on the read/write contract; any known differences are listed in that document.
 
 ## Install
 
@@ -112,5 +112,5 @@ The suite is built as `serial_device_test` and registered with CTest. The tests 
 
 Every test creates its own PTY pair with `posix_openpt()`/`grantpt()`/`unlockpt()` (see `test/support/pty_pair.h`) and closes it on teardown; no `socat` and no pre-created `/tmp/ptyN` paths are involved. Non-terminal paths use `/dev/null` and a regular file, so the failure paths are reached with real devices instead of mocks.
 
-The tests are a direct translation of [`docs/intended_behavior.md`](docs/intended_behavior.md). Where the current implementation does not yet satisfy the intended behavior, the test is skipped with `GTEST_SKIP()` and names the discrepancy. The `setNumOfBitsPerByte()` and `setParity()` tests are also skipped, but for platform reasons: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a 7-bit setting or an enabled parity cannot be observed; the implementation applies both and the properties are verified by code inspection. This keeps the suite result unambiguous: a run passes, and every skipped test is listed with its reason.
+The tests are a direct translation of [`docs/intended_behavior.md`](docs/intended_behavior.md). No test is currently skipped for an implementation gap. The `setNumOfBitsPerByte()` and `setParity()` tests are skipped, but for platform reasons: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a 7-bit setting or an enabled parity cannot be observed; the implementation applies both and the properties are verified by code inspection. Their skip messages name the property they cover (`D6`/`D7`), not an open discrepancy. This keeps the suite result unambiguous: a run passes, and every skipped test is listed with its reason.
 

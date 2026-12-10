@@ -2,7 +2,7 @@
 
 This document describes the **intended** behavior of the `serial_device` library. It is a specification, not a description of the current implementation: the current code may differ from what is written here. Where it does, the implementation is wrong and the difference is recorded in [Known discrepancies](#known-discrepancies).
 
-The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover, so a test run has an unambiguous result. The `setNumOfBitsPerByte()` and `setParity()` tests are also skipped, but for platform reasons rather than implementation gaps: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a stored 7-bit size or an enabled parity cannot be read back, and both behaviors are verified by code inspection.
+The automated tests in `test/` are a direct translation of this document. A test for intended behavior that the current implementation does not yet satisfy is marked as skipped with `GTEST_SKIP()` and names the discrepancy it covers, so a test run has an unambiguous result; no such skips remain. The `setNumOfBitsPerByte()` and `setParity()` tests are still skipped, but for platform reasons rather than implementation gaps: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a stored 7-bit size or an enabled parity cannot be read back, and both behaviors are verified by code inspection. Their skip messages name the property they cover (`D6` and `D7`), not an open discrepancy.
 
 ## Configuration functions (`set*()`)
 
@@ -49,10 +49,15 @@ Intended behavior:
 | `-3` | `SerialDevice` is **CLOSED** — it is not connected |
 | `-2` | `SerialDevice` is **WRITE_ONLY** |
 | `-1` | `SerialDevice` is **DISCONNECTED** — remote hangup |
+| `-4` | a read I/O error other than the remote hangup; `errno` is preserved |
 | `0` | no data is available to read |
 | `> 0` | the number of bytes read |
 
-Each error code is returned **without operating on the file descriptor**: the state and mode are checked before `read()` is called. This property is verified by code inspection only; observing it from outside the library would require an unreliable assumption about descriptor reuse, so it is not an automated assertion.
+The `-3` and `-2` returns, and the `-1` return for a device that is already **DISCONNECTED**, are produced **without operating on the file descriptor**: the state and mode are checked before `read()` is called. That ordering is verified by code inspection only; observing it from outside the library would require an unreliable assumption about descriptor reuse, so it is not an automated assertion. The `-4` return, and the `-1` that reports a hangup detected by `read()` returning `0`, necessarily follow the `read()` call and therefore do use the descriptor.
+
+- **Zero-length read:** `readData(buffer, 0)` returns `0` without calling `read()` and without changing the state. The state and mode checks run first, so a zero-length call on a **CLOSED**, **WRITE_ONLY**, or **DISCONNECTED** device still returns `-3`, `-2`, or `-1`.
+- **No data:** `readData()` returns `0` when `read()` would block (`EAGAIN`/`EWOULDBLOCK`), and when the call is interrupted before any byte is read (`EINTR`); the caller may retry in both cases.
+- **`-4`:** any other `read()` failure (for example, an invalid buffer address reported as `EFAULT`) returns `-4`, leaves the device **OPEN**, and preserves `errno` (captured immediately after `read()`) so the caller can inspect it. A remote hangup is still reported as `-1`, never `-4`.
 
 ## `writeData()`
 
@@ -63,10 +68,15 @@ Each error code is returned **without operating on the file descriptor**: the st
 | `-3` | `SerialDevice` is **CLOSED** — it is not connected |
 | `-2` | `SerialDevice` is **READ_ONLY** |
 | `-1` | `SerialDevice` is **DISCONNECTED** — remote hangup |
+| `-4` | a write I/O error other than the remote hangup; `errno` is preserved |
 | `0` | no data is written (for example, a zero-length write) |
-| `> 0` | the number of bytes written |
+| `> 0` | the number of bytes written; may be smaller than `length` |
 
-Each error code is returned **without operating on the file descriptor**: the state and mode are checked before `write()` is called. Like the `readData()` property above, this is verified by code inspection only.
+The `-3` and `-2` returns, and the `-1` return for a device that is already **DISCONNECTED**, are produced **without operating on the file descriptor**: the state and mode are checked before `write()` is called. Like the `readData()` ordering above, this is verified by code inspection only. The `-4` return, and the `-1` that reports a hangup detected by `write()` failing with `EIO`, necessarily follow the `write()` call and therefore do use the descriptor.
+
+- **Zero-length write:** `writeData(buffer, 0)` returns `0` without calling `write()` or `tcdrain()` and without changing the state. The state and mode checks run first, so a zero-length call on a **CLOSED**, **READ_ONLY**, or **DISCONNECTED** device still returns `-3`, `-2`, or `-1`.
+- **Partial writes:** `writeData()` issues a single `write()` and does not loop. A positive return may be smaller than `length`, and the caller must loop until the whole buffer is written. There is no internal retry or timeout.
+- **`-4` and backpressure:** a remote hangup is reported as `-1` (from `write()` failing with `EIO`) and still moves the device to **DISCONNECTED**. Any other `write()` failure — including `EAGAIN`/`EWOULDBLOCK` when the output queue is full — returns `-4`, leaves the device **OPEN**, and preserves `errno` (captured immediately after `write()`, before `tcdrain()`). A caller can therefore distinguish backpressure from a dead link by checking `status()` or `errno`.
 
 ## State machine
 
@@ -82,7 +92,7 @@ The user should be able to detect a remote hangup (**DISCONNECTED** state) by ca
 
 ## Known discrepancies
 
-No open discrepancies remain. Every difference between the intended behavior above and the current implementation that was originally recorded here has been fixed, so no test is skipped with a discrepancy ID; the only remaining skips are the platform limitations described above.
+No open discrepancies remain. Every difference between the intended behavior above and the current implementation that was originally recorded here has been fixed, so no test is skipped with a discrepancy ID. The only remaining skips are the platform limitations described above; their skip messages mention `D6` and `D7` as the properties they cover, not as open discrepancies.
 
 ### Other observations
 
