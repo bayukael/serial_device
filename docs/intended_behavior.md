@@ -2,7 +2,7 @@
 
 This document describes the **intended** behavior of the `serial_device` library. It is a specification, not a description of the current implementation: the current code may differ from what is written here. Where it does, the implementation is wrong and the difference is recorded in [Known discrepancies](#known-discrepancies).
 
-The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover, so a test run has an unambiguous result. One discrepancy, D8, cannot be observed reliably from outside the library; it is verified by code inspection only and is labelled as such in the discrepancy table. The `setNumOfBitsPerByte()` and `setParity()` tests are also skipped, but for platform reasons rather than implementation gaps: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a stored 7-bit size or an enabled parity cannot be read back, and both behaviors are verified by code inspection.
+The automated tests in `test/` are a direct translation of this document. Tests for intended behavior that the current implementation does not yet satisfy are marked as skipped with `GTEST_SKIP()` and name the discrepancy they cover, so a test run has an unambiguous result. The `setNumOfBitsPerByte()` and `setParity()` tests are also skipped, but for platform reasons rather than implementation gaps: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a stored 7-bit size or an enabled parity cannot be read back, and both behaviors are verified by code inspection.
 
 ## Configuration functions (`set*()`)
 
@@ -82,11 +82,7 @@ The user should be able to detect a remote hangup (**DISCONNECTED** state) by ca
 
 ## Known discrepancies
 
-The following are differences between the intended behavior above and the current implementation. Tests that assert the intended behavior are skipped and name the discrepancy ID. D8 is verified by code inspection only because it cannot be observed reliably from outside the library.
-
-| ID | Intended behavior | Current behavior | Test |
-| --- | --- | --- | --- |
-| D8 | `disconnect()` always returns `true`. | `disconnect()` returns `false` if `close()` fails. | not covered by a test (a `close()` failure is not reliably inducible); observed by inspection |
+No open discrepancies remain. Every difference between the intended behavior above and the current implementation that was originally recorded here has been fixed, so no test is skipped with a discrepancy ID; the only remaining skips are the platform limitations described above.
 
 ### Other observations
 

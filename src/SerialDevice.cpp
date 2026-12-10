@@ -295,9 +295,10 @@ namespace pendarlab::lib::comm::transport
   {
     if (p_impl_->status_ == State::OPEN) {
       p_impl_->status_ = State::CLOSED;
-      if (close(p_impl_->device_desc_) != 0) {
-        return false;
-      }
+      // disconnect() is unconditional: it always ends in CLOSED and always returns true, so a close() failure is not
+      // reported. Do not retry close() either; on POSIX the descriptor state after a failed close is uncertain and a
+      // retry can close a descriptor that has already been reused.
+      (void)close(p_impl_->device_desc_);
     }
     // Always end in CLOSED, including from DISCONNECTED. The read-hangup path
     // already closed the descriptor before setting DISCONNECTED, so we must not
@@ -357,7 +358,8 @@ namespace pendarlab::lib::comm::transport
     // a remote hangup is detected on the write path (read() reports 0 on the same condition).
     int write_errno = errno;
     if (bytes_written == -1 && write_errno == EIO) {
-      // The state is still OPEN, so disconnect() closes the descriptor. Ignore its return value; D8 is a separate task.
+      // The state is still OPEN, so disconnect() closes the descriptor. disconnect() is unconditional, so its return
+      // value carries no failure information and is ignored here.
       disconnect();
       p_impl_->status_ = State::DISCONNECTED;
       return -1;
