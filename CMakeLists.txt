@@ -103,3 +103,14 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/${PACKAGE_NAME}ConfigVersion.cmake
     DESTINATION ${PACKAGE_DIRECTORY_DESTINATION}
 )
+
+##############################################################################
+##############################     License     ###############################
+##############################################################################
+
+# Clause 2 of BSD-3-Clause requires a binary redistribution to reproduce the
+# notice, so the license has to travel with whatever `cmake --install` produces.
+include(GNUInstallDirs)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
+    DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
