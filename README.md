@@ -114,3 +114,6 @@ Every test creates its own PTY pair with `posix_openpt()`/`grantpt()`/`unlockpt(
 
 The tests are a direct translation of [`docs/intended_behavior.md`](docs/intended_behavior.md). No test is currently skipped for an implementation gap. The `setNumOfBitsPerByte()` and `setParity()` tests are skipped, but for platform reasons: Linux pseudoterminals force 8-bit characters and clear `PARENB`, so a 7-bit setting or an enabled parity cannot be observed; the implementation applies both and the properties are verified by code inspection. Their skip messages name the property they cover (`D6`/`D7`), not an open discrepancy. This keeps the suite result unambiguous: a run passes, and every skipped test is listed with its reason.
 
+## License
+
+This repository is released under the BSD 3-Clause License (SPDX: `BSD-3-Clause`). The full terms are in [`LICENSE`](./LICENSE).
